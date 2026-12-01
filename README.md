@@ -1,0 +1,101 @@
+<p align="center">
+  <img src="docs/icono.png" width="96" alt="Icono de Rolita">
+</p>
+
+<h1 align="center">Rolita</h1>
+
+<p align="center">Descarga música en MP3 y video en MP4 para escucharlos sin conexión.<br>
+Hecha con Flutter para Windows y Android.</p>
+
+![Pantalla de descarga en Windows](docs/capturas/pc-oscuro.png)
+
+## Características
+
+- **Dos botones:** pega un enlace y elige **Música** (MP3) o **Video** (MP4 hasta 1080p).
+- **Listas de reproducción:** descarga una lista completa; si un elemento falla, sigue con los demás y permite reintentar.
+- **Mis descargas:** música y videos separados, agrupados por fecha, con buscador, orden alfabético y borrado con confirmación.
+- **Copiar a la USB** (Windows): pasa la música a una memoria.
+- **Compartir desde YouTube** (Android).
+- **Motor actualizable:** revisa [yt-dlp](https://github.com/yt-dlp/yt-dlp) una vez al día.
+- Interfaz en español, modo oscuro y claro, adaptable a PC y celular.
+
+## Capturas
+
+| Mis descargas (Windows) | Modo claro |
+|---|---|
+| ![Mis descargas](docs/capturas/pc-biblioteca.png) | ![Modo claro](docs/capturas/pc-claro.png) |
+
+| Celular: descargar | Celular: mis descargas |
+|---|---|
+| <img src="docs/capturas/celular-oscuro.png" width="300" alt="Descargar en celular"> | <img src="docs/capturas/celular-biblioteca.png" width="300" alt="Mis descargas en celular"> |
+
+Las capturas se generan con datos de ejemplo mediante `flutter test tool/capturas_test.dart`.
+
+## Estado
+
+| Plataforma | Estado |
+|---|---|
+| Windows 11 | Compila y descarga |
+| Android 10 o superior | Compila; **pendiente de probar en un dispositivo** |
+
+En Android la app debe permanecer abierta mientras descarga.
+
+## Compilar
+
+Necesitas [Flutter](https://docs.flutter.dev/get-started/install) estable. Para Windows, las herramientas de C++ de Visual Studio; para Android, el SDK de Android.
+
+### Windows
+
+```powershell
+.\tool\fetch_binaries.ps1
+```
+
+```powershell
+flutter run -d windows
+```
+
+El primer comando descarga `yt-dlp`, `ffmpeg` y `deno` en `windows_bin/`. Para generar un paquete listo para copiar a otra PC (`dist/Rolita-windows.zip`):
+
+```powershell
+.\tool\package_windows.ps1
+```
+
+### Android
+
+```powershell
+flutter build apk --release --split-per-abi
+```
+
+Antes de distribuirla, configura tu [clave de firma](https://docs.flutter.dev/deployment/android#sign-the-app); por defecto usa la de depuración.
+
+## Estructura
+
+```text
+lib/
+  core/       Enlaces, argumentos de yt-dlp, cola y biblioteca
+  platform/   Motores de Windows y Android, USB y preferencias
+  ui/         Pantallas, componentes y tema
+android/      Puente en Kotlin con youtubedl-android
+test/         Pruebas automáticas
+tool/         Binarios, icono, capturas y empaquetado
+```
+
+## Pruebas
+
+```powershell
+flutter analyze
+```
+
+```powershell
+flutter test
+```
+
+## Aviso de uso
+
+Proyecto personal y educativo, sin relación con YouTube ni Google. Las [condiciones de servicio de YouTube](https://www.youtube.com/t/terms) restringen la descarga de contenido. Úsalo solo con material propio, de dominio público, con licencia que lo permita o con autorización de quien tiene los derechos. Cada persona es responsable del uso que le da.
+
+## Créditos y licencia
+
+Usa [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com) y [youtubedl-android](https://github.com/yausername/youtubedl-android).
+
+Distribuido bajo la licencia [GPL-3.0](LICENSE), la misma de `youtubedl-android`.
