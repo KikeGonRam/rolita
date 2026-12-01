@@ -6,12 +6,13 @@ import '../core/ytdlp.dart';
 
 enum Tone { info, working, success, error }
 
-final _radius = BorderRadius.circular(14);
+final _radius = BorderRadius.circular(16);
 
 /// Secciones del menú.
 const places = [
   (Icons.download_rounded, 'Descargar'),
   (Icons.library_music_rounded, 'Mis descargas'),
+  (Icons.help_outline_rounded, 'Ayuda'),
 ];
 
 class Logo extends StatelessWidget {
@@ -24,26 +25,26 @@ class Logo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: scheme.primary,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
             Icons.graphic_eq_rounded,
             color: scheme.onPrimary,
-            size: 20,
+            size: 26,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Flexible(
           child: Text(
             'Rolita',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
               color: scheme.onSurface,
             ),
           ),
@@ -53,132 +54,87 @@ class Logo extends StatelessWidget {
   }
 }
 
-/// Cambia entre modo oscuro y claro.
-class ThemeButton extends StatelessWidget {
-  const ThemeButton({super.key, required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: dark ? 'Modo claro' : 'Modo oscuro',
-      iconSize: 20,
-      icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-    );
-  }
-}
-
 /// Menú lateral para pantallas anchas.
 class Sidebar extends StatelessWidget {
-  const Sidebar({
-    super.key,
-    required this.selected,
-    required this.onSelected,
-    this.onToggleTheme,
-  });
+  const Sidebar({super.key, required this.selected, required this.onSelected});
   final int selected;
   final ValueChanged<int> onSelected;
-  final VoidCallback? onToggleTheme;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: 224,
+      width: 264,
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,
         border: Border(right: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Material(
         color: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(left: 8, bottom: 24),
-                child: Align(alignment: Alignment.centerLeft, child: Logo()),
-              ),
-              for (final (index, (icon, label)) in places.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: ListTile(
-                    dense: true,
-                    selected: index == selected,
-                    selectedTileColor: scheme.secondaryContainer,
-                    selectedColor: scheme.onSecondaryContainer,
-                    iconColor: scheme.onSurfaceVariant,
-                    textColor: scheme.onSurfaceVariant,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    leading: Icon(icon, size: 20),
-                    title: Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    onTap: () => onSelected(index),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 24, 14, 14),
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(left: 8, bottom: 28),
+              child: Align(alignment: Alignment.centerLeft, child: Logo()),
+            ),
+            for (final (index, (icon, label)) in places.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  selected: index == selected,
+                  selectedTileColor: scheme.secondaryContainer,
+                  selectedColor: scheme.onSecondaryContainer,
+                  iconColor: scheme.onSurfaceVariant,
+                  textColor: scheme.onSurfaceVariant,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
                   ),
+                  shape: RoundedRectangleBorder(borderRadius: _radius),
+                  leading: Icon(icon, size: 28),
+                  title: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onTap: () => onSelected(index),
                 ),
-              const Spacer(),
-              if (onToggleTheme != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ThemeButton(onPressed: onToggleTheme!),
-                ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Título de pantalla con acciones a la derecha.
+/// Título de pantalla.
 class PageHeader extends StatelessWidget {
-  const PageHeader(
-    this.title,
-    this.detail, {
-    super.key,
-    this.actions = const [],
-  });
+  const PageHeader(this.title, this.detail, {super.key});
   final String title;
   final String detail;
-  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(detail, style: TextStyle(color: scheme.onSurfaceVariant)),
-              ],
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+              color: scheme.onSurface,
             ),
           ),
-          ...actions,
+          const SizedBox(height: 4),
+          Text(detail, style: TextStyle(color: scheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -191,19 +147,76 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 8),
+    padding: const EdgeInsets.only(top: 24, bottom: 10),
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     ),
   );
 }
 
-/// Tarjeta base: borde fino y las mismas esquinas en toda la app.
+/// Un paso numerado: guía el orden en que se usa la pantalla.
+class StepCard extends StatelessWidget {
+  const StepCard({
+    super.key,
+    required this.number,
+    required this.title,
+    this.child,
+  });
+  final int number;
+  final String title;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Panel(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary,
+                  child: Text(
+                    '$number',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (child != null) ...[const SizedBox(height: 14), child!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta base: borde visible y las mismas esquinas en toda la app.
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.padding});
   final Widget child;
@@ -224,6 +237,7 @@ class Panel extends StatelessWidget {
   }
 }
 
+/// Caja del enlace con un botón grande para pegarlo.
 class LinkField extends StatelessWidget {
   const LinkField({super.key, required this.controller, this.onPaste});
   final TextEditingController controller;
@@ -231,36 +245,63 @@ class LinkField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-      child: Row(
-        children: [
-          Icon(Icons.link_rounded, color: muted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                hintText: 'Enlace de YouTube',
-                hintStyle: TextStyle(color: muted),
-                border: InputBorder.none,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton.tonalIcon(
-            onPressed: onPaste,
-            icon: const Icon(Icons.content_paste_rounded, size: 18),
-            label: const Text('Pegar'),
-          ),
-        ],
+    final scheme = Theme.of(context).colorScheme;
+    final field = TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        hintText: 'Aquí aparecerá el enlace',
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+        filled: true,
+        fillColor: scheme.surface,
+        contentPadding: const EdgeInsets.all(18),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: _radius,
+          borderSide: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: _radius,
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
       ),
     );
+    final paste = FilledButton.icon(
+      onPressed: onPaste,
+      icon: const Icon(Icons.content_paste_rounded),
+      label: const Text('Pegar enlace'),
+    );
+    return Pair(field, paste, flexSecond: false);
   }
 }
 
-/// Botón grande para descargar música o video. El principal va relleno.
+/// Dos elementos lado a lado; en pantallas angostas, uno debajo del otro.
+class Pair extends StatelessWidget {
+  const Pair(this.first, this.second, {super.key, this.flexSecond = true});
+  final Widget first;
+  final Widget second;
+  final bool flexSecond;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, size) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      if (size.maxWidth < 480 * scale) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [first, const SizedBox(height: 12), second],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(child: first),
+          const SizedBox(width: 12),
+          if (flexSecond) Expanded(child: second) else second,
+        ],
+      );
+    },
+  );
+}
+
+/// Botón muy grande para descargar música o video. El principal va relleno.
 class FormatButton extends StatelessWidget {
   const FormatButton({
     super.key,
@@ -280,49 +321,48 @@ class FormatButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = primary ? scheme.onPrimary : scheme.onSurface;
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 150),
-      opacity: onTap == null ? 0.5 : 1,
-      child: Material(
-        color: primary ? scheme.primary : scheme.surfaceContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: _radius,
-          side: BorderSide(
-            color: primary ? scheme.primary : scheme.outlineVariant,
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: onTap == null ? 0.5 : 1,
+        child: Material(
+          color: primary ? scheme.primary : scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: _radius,
+            side: BorderSide(color: scheme.primary, width: 2),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Icon(icon, size: 28, color: text),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: text,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Icon(icon, size: 40, color: text),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: text,
+                          ),
                         ),
-                      ),
-                      Text(
-                        detail,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: text.withValues(alpha: 0.75),
+                        Text(
+                          detail,
+                          style: TextStyle(fontSize: 15, color: text),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -331,10 +371,17 @@ class FormatButton extends StatelessWidget {
   }
 }
 
+/// Mensaje de lo que está pasando, con color e icono.
 class StatusLine extends StatelessWidget {
-  const StatusLine({super.key, required this.message, required this.tone});
+  const StatusLine({
+    super.key,
+    required this.message,
+    required this.tone,
+    this.action,
+  });
   final String message;
   final Tone tone;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -342,30 +389,52 @@ class StatusLine extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     final (color, icon) = switch (tone) {
       Tone.success => (
-        Color(dark ? 0xFF4ED69A : 0xFF13794A),
-        Icons.check_circle_outline_rounded,
+        Color(dark ? 0xFF63E6A8 : 0xFF0B6B3E),
+        Icons.check_circle_rounded,
       ),
-      Tone.error => (scheme.error, Icons.error_outline_rounded),
-      _ => (scheme.onSurfaceVariant, Icons.info_outline_rounded),
+      Tone.error => (scheme.error, Icons.error_rounded),
+      _ => (scheme.onSurface, Icons.info_rounded),
     };
     return Semantics(
       liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: _radius,
+          border: Border.all(color: color, width: 1.5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (tone == Tone.working)
-              SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: color),
-              )
-            else
-              Icon(icon, color: color, size: 18),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(message, style: TextStyle(color: color)),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (tone == Tone.working)
+                  SizedBox.square(
+                    dimension: 26,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: color,
+                    ),
+                  )
+                else
+                  Icon(icon, color: color, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ],
             ),
+            if (action != null)
+              Padding(padding: const EdgeInsets.only(top: 12), child: action),
           ],
         ),
       ),
@@ -382,16 +451,16 @@ class KindBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(9),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
         kind == MediaKind.audio
             ? Icons.music_note_rounded
             : Icons.movie_outlined,
-        size: 20,
+        size: 28,
         color: scheme.onSecondaryContainer,
       ),
     );
@@ -407,33 +476,33 @@ class DownloadCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final percent = (item.progress * 100).round();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Panel(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             KindBadge(item.kind),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     item.title,
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: scheme.onSurface,
                     ),
                   ),
                   if (item.status == Status.running)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: LinearProgressIndicator(
                         value: item.progress,
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(4),
+                        minHeight: 10,
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   Text(
@@ -446,7 +515,7 @@ class DownloadCard extends StatelessWidget {
                       Status.failed => item.error!,
                     },
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 15,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
@@ -454,9 +523,9 @@ class DownloadCard extends StatelessWidget {
               ),
             ),
             if (item.status == Status.done)
-              Icon(Icons.check_rounded, color: scheme.primary),
+              Icon(Icons.check_circle_rounded, color: scheme.primary, size: 30),
             if (item.status == Status.failed)
-              Icon(Icons.error_outline_rounded, color: scheme.error),
+              Icon(Icons.error_rounded, color: scheme.error, size: 30),
           ],
         ),
       ),
@@ -476,12 +545,12 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 16),
       child: Column(
         children: [
-          Icon(icon, size: 40, color: color),
-          const SizedBox(height: 12),
+          Icon(icon, size: 56, color: color),
+          const SizedBox(height: 14),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(color: color),
+            style: TextStyle(fontSize: 19, color: color),
           ),
         ],
       ),
@@ -489,58 +558,82 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Lista de archivos guardados, separados por una línea. Al tocar se abren.
-class SavedList extends StatelessWidget {
-  const SavedList(
-    this.files, {
+/// Una canción o un video guardado, con sus dos acciones a la vista.
+class SavedCard extends StatelessWidget {
+  const SavedCard(
+    this.file, {
     super.key,
-    required this.onTap,
+    required this.onOpen,
     required this.onDelete,
   });
-  final List<SavedFile> files;
-  final ValueChanged<SavedFile> onTap;
-  final ValueChanged<SavedFile> onDelete;
+  final SavedFile file;
+  final VoidCallback onOpen;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Panel(
-      child: Column(
-        children: [
-          for (final (index, file) in files.indexed) ...[
-            if (index > 0) const Divider(),
-            ListTile(
-              onTap: () => onTap(file),
-              contentPadding: const EdgeInsets.fromLTRB(12, 2, 16, 2),
-              leading: KindBadge(file.kind),
-              title: Text(
-                file.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+    final scheme = Theme.of(context).colorScheme;
+    final audio = file.kind == MediaKind.audio;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Panel(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                KindBadge(file.kind),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        file.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        file.artist.isEmpty ? file.sizeLabel : file.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              subtitle: Text(
-                [
-                  if (file.artist.isNotEmpty) file.artist,
-                  file.sizeLabel,
-                ].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
-              trailing: IconButton(
-                tooltip: 'Borrar',
-                iconSize: 20,
-                color: muted,
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () => onDelete(file),
-              ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            // Borrar queda separado de la acción principal.
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                FilledButton.icon(
+                  onPressed: onOpen,
+                  icon: const Icon(Icons.play_arrow_rounded, size: 28),
+                  label: Text(audio ? 'Escuchar' : 'Ver'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Borrar'),
+                ),
+              ],
             ),
           ],
-        ],
+        ),
       ),
     );
   }

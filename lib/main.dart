@@ -22,13 +22,13 @@ String _dataDir() {
   return Directory.systemTemp.path;
 }
 
-HomePage _windowsHome(ThemeStore theme) {
+HomePage _windowsHome(Preferences preferences) {
   final engine = WindowsEngine();
   return HomePage(
     engine: engine,
     library: FolderLibrary(engine.folder),
     stamp: UpdateStamp(File('${_dataDir()}/actualizado.txt')),
-    onToggleTheme: theme.toggle,
+    preferences: preferences,
     keepAwake: keepAwake,
     folderPath: engine.folder,
     onOpenFolder: (kind) async {
@@ -47,13 +47,13 @@ HomePage _windowsHome(ThemeStore theme) {
   );
 }
 
-HomePage _androidHome(ThemeStore theme) {
+HomePage _androidHome(Preferences preferences) {
   final engine = AndroidEngine();
   return HomePage(
     engine: engine,
     library: engine,
     stamp: UpdateStamp(File('${_dataDir()}/actualizado.txt')),
-    onToggleTheme: theme.toggle,
+    preferences: preferences,
     keepAwake: engine.keepAwake,
     shared: engine.shared,
     folderPath: (kind) =>
@@ -62,25 +62,46 @@ HomePage _androidHome(ThemeStore theme) {
 }
 
 void main() {
-  final theme = ThemeStore(File('${_dataDir()}/tema.txt'));
-  // Se crea una sola vez para no reiniciar el motor al cambiar de tema.
-  final home = Platform.isAndroid ? _androidHome(theme) : _windowsHome(theme);
-  runApp(
-    ValueListenableBuilder<ThemeMode>(
-      valueListenable: theme,
-      builder: (context, mode, _) => MaterialApp(
-        title: 'Rolita',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        themeMode: mode,
-        builder: (context, child) => MediaQuery(
+  final preferences = Preferences(File('${_dataDir()}/preferencias.json'));
+  // Se crea una sola vez para no reiniciar el motor al cambiar la apariencia.
+  final home = Platform.isAndroid
+      ? _androidHome(preferences)
+      : _windowsHome(preferences);
+  runApp(RolitaApp(preferences: preferences, home: home));
+}
+
+/// Aplica los colores y el tamaño de letra elegidos.
+class RolitaApp extends StatelessWidget {
+  const RolitaApp({
+    super.key,
+    required this.preferences,
+    required this.home,
+    this.fontFamily,
+  });
+  final Preferences preferences;
+  final Widget home;
+  final String? fontFamily;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: preferences,
+    builder: (context, _) => MaterialApp(
+      title: 'Rolita',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light, fontFamily: fontFamily),
+      darkTheme: buildTheme(Brightness.dark, fontFamily: fontFamily),
+      themeMode: preferences.mode,
+      builder: (context, child) {
+        // Respeta la letra grande del teléfono y suma la elegida en Ayuda.
+        final system = MediaQuery.textScalerOf(context).scale(1);
+        final scale = (system * preferences.textScale).clamp(1.0, 1.6);
+        return MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.1)),
+              .copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
-        ),
-        home: home,
-      ),
+        );
+      },
+      home: home,
     ),
   );
 }

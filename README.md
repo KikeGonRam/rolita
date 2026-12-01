@@ -13,11 +13,12 @@ Hecha con Flutter para Windows y Android.</p>
 
 - **Dos botones:** pega un enlace y elige **Música** (MP3) o **Video** (MP4 hasta 1080p).
 - **Listas de reproducción:** descarga una lista completa; si un elemento falla, sigue con los demás y permite reintentar.
-- **Mis descargas:** música y videos separados, agrupados por fecha, con buscador, orden alfabético y borrado con confirmación.
+- **Mis descargas:** música y videos separados, ordenados por fecha, nombre o artista, con buscador y borrado con confirmación.
 - **Copiar a la USB** (Windows): pasa la música a una memoria.
 - **Compartir desde YouTube** (Android).
 - **Motor actualizable:** revisa [yt-dlp](https://github.com/yt-dlp/yt-dlp) una vez al día.
-- Interfaz en español, modo oscuro y claro, adaptable a PC y celular.
+- Interfaz en español, adaptable a PC y celular, con modo oscuro y claro.
+- **Pensada para personas mayores:** pasos numerados, botones grandes con texto, alto contraste, tres tamaños de letra y una pantalla de **Ayuda**.
 
 ## Capturas
 
@@ -28,6 +29,8 @@ Hecha con Flutter para Windows y Android.</p>
 | Celular: descargar | Celular: mis descargas |
 |---|---|
 | <img src="docs/capturas/celular-oscuro.png" width="300" alt="Descargar en celular"> | <img src="docs/capturas/celular-biblioteca.png" width="300" alt="Mis descargas en celular"> |
+
+![Pantalla de ayuda](docs/capturas/pc-ayuda.png)
 
 Las capturas se generan con datos de ejemplo mediante `flutter test tool/capturas_test.dart`.
 

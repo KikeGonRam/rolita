@@ -5,16 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rolita/core/engine.dart';
 import 'package:rolita/core/library.dart';
 import 'package:rolita/core/ytdlp.dart';
+import 'package:rolita/main.dart';
 import 'package:rolita/platform/update_stamp.dart';
 import 'package:rolita/ui/home_page.dart';
 import 'package:rolita/ui/theme.dart';
 import 'package:rolita/ui/widgets.dart';
 
 class FakeEngine implements Engine {
+  int updates = 0;
   @override
   Future<void> init() async {}
   @override
-  Future<void> update() async {}
+  Future<void> update() async => updates++;
   @override
   Future<List<Entry>> list(String url) async => [];
   @override
@@ -33,6 +35,7 @@ class FakeStamp extends UpdateStamp {
 
 class FakeLibrary implements Library {
   final opened = <String>[];
+  final deleted = <String>[];
 
   @override
   Future<List<SavedFile>> files(MediaKind kind) async => [
@@ -52,34 +55,36 @@ class FakeLibrary implements Library {
   @override
   Future<void> open(SavedFile file) async => opened.add(file.title);
 
-  final deleted = <String>[];
-
   @override
   Future<void> delete(SavedFile file) async => deleted.add(file.title);
 }
 
 void main() {
-  for (final (name, width, brightness) in [
-    ('celular claro', 360.0, Brightness.light),
-    ('celular oscuro', 360.0, Brightness.dark),
-    ('PC oscuro', 1240.0, Brightness.dark),
-    ('ventana mediana', 880.0, Brightness.light),
+  for (final (name, width, scale) in [
+    ('celular', 360.0, 1.0),
+    ('celular con letra muy grande', 360.0, 1.3),
+    ('PC', 1240.0, 1.0),
+    ('PC con letra muy grande', 900.0, 1.3),
   ]) {
-    testWidgets('descargar y ver descargas: $name', (tester) async {
-      tester.view.physicalSize = Size(width, 1600);
+    testWidgets('recorrido completo: $name', (tester) async {
+      tester.view.physicalSize = Size(width, 2600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      final temp = Directory.systemTemp.createTempSync();
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final preferences = Preferences(File('${temp.path}/p.json'))
+        ..setTextScale(scale);
+      final engine = FakeEngine();
       final library = FakeLibrary();
       final folders = <MediaKind>[];
-      var toggles = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          theme: buildTheme(brightness),
+        RolitaApp(
+          preferences: preferences,
           home: HomePage(
-            engine: FakeEngine(),
+            engine: engine,
             stamp: FakeStamp(),
             library: library,
-            onToggleTheme: () => toggles++,
+            preferences: preferences,
             folderPath: (_) => r'C:\Musica\Rolita',
             onOpenFolder: (kind) async => folders.add(kind),
             onCopyUsb: () async => 'Se copiaron 2 canciones.',
@@ -88,61 +93,56 @@ void main() {
       );
       await tester.pumpAndSettle();
       // Menú lateral en PC, barra inferior en celular.
-      expect(find.byType(Sidebar).evaluate().length, width >= 760 ? 1 : 0);
-      expect(find.byType(NavigationBar).evaluate().length, width < 760 ? 1 : 0);
+      expect(find.byType(Sidebar).evaluate().length, width >= 800 ? 1 : 0);
 
-      await tester.tap(
-        find.byTooltip(
-          brightness == Brightness.dark ? 'Modo claro' : 'Modo oscuro',
-        ),
-      );
-      expect(toggles, 1);
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
 
-      await tester.tap(find.text('Música'));
-      await tester.pump();
-      expect(find.textContaining('Primero pega'), findsOneWidget);
+      await tap(find.text('Música'));
+      expect(find.textContaining('Falta el enlace'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'https://youtu.be/abc');
-      await tester.tap(find.text('Música'));
-      await tester.pumpAndSettle();
+      await tap(find.text('Música'));
       expect(find.textContaining('Se guardó en'), findsOneWidget);
-      expect(
-        find.text('Mi canción con un título bastante largo'),
-        findsOneWidget,
-      );
 
-      await tester.tap(find.text('Mis descargas'));
-      await tester.pumpAndSettle();
+      await tap(find.text('Ver mis descargas'));
       expect(find.text('Hoy · 2'), findsOneWidget);
-      await tester.tap(find.text('Primera'));
-      expect(library.opened, ['Primera']);
+      await tap(find.text('Escuchar').first);
+      expect(library.opened, hasLength(1));
+
+      await tap(find.text('Artista'));
+      expect(find.text('B · 1'), findsOneWidget);
 
       // Borrar pide confirmación.
-      await tester.tap(find.byTooltip('Borrar').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('No'));
-      await tester.pumpAndSettle();
+      await tap(find.text('Borrar').first);
+      await tap(find.text('No'));
       expect(library.deleted, isEmpty);
-      await tester.tap(find.byTooltip('Borrar').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sí, borrar'));
-      await tester.pumpAndSettle();
+      await tap(find.text('Borrar').first);
+      await tap(find.text('Sí, borrar'));
       expect(library.deleted, hasLength(1));
 
       await tester.enterText(find.byType(TextField), 'otra');
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Primera'), findsNothing);
       expect(find.text('Otra'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '');
 
-      await tester.tap(find.text('Videos'));
-      await tester.pumpAndSettle();
-      expect(find.text('Un video'), findsOneWidget);
-      await tester.tap(find.text('Abrir carpeta'));
+      await tap(find.text('Videos'));
+      expect(find.text('Ver'), findsOneWidget);
+      await tap(find.text('Abrir carpeta'));
       expect(folders, [MediaKind.video]);
 
-      await tester.tap(find.text('Copiar música a la USB'));
-      await tester.pumpAndSettle();
+      await tap(find.text('Ayuda').last);
+      await tap(find.text('Claro'));
+      expect(preferences.mode, ThemeMode.light);
+      await tap(find.text('Grande'));
+      expect(preferences.textScale, 1.15);
+      await tap(find.text('Actualizar'));
+      expect(engine.updates, 1);
+      expect(find.textContaining('Actualizado'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

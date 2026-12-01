@@ -33,7 +33,12 @@ class _LibraryViewState extends State<LibraryView> {
 
   void _say(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text(text, style: const TextStyle(fontSize: 18)),
+      ),
+    );
   }
 
   /// Ejecuta una acción y avisa si falla.
@@ -52,7 +57,7 @@ class _LibraryViewState extends State<LibraryView> {
         title: const Text('¿Borrar este archivo?'),
         content: Text(file.title),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(c, false),
             child: const Text('No'),
           ),
@@ -81,17 +86,21 @@ class _LibraryViewState extends State<LibraryView> {
     if (mounted) setState(() => copying = false);
   }
 
+  Map<String, List<SavedFile>> _groups(List<SavedFile> shown) => switch (sort) {
+    SortBy.recent => groupByDay(shown, DateTime.now()),
+    SortBy.name => {'De la A a la Z': shown},
+    SortBy.artist => groupByArtist(shown),
+  };
+
   @override
   Widget build(BuildContext context) {
     final openFolder = widget.onOpenFolder;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PageHeader(
-          'Mis descargas',
-          'Toca una canción o un video para abrirlo',
-        ),
+        const PageHeader('Mis descargas', 'Aquí está todo lo que has guardado'),
         SegmentedButton<MediaKind>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(
               value: MediaKind.audio,
@@ -110,51 +119,53 @@ class _LibraryViewState extends State<LibraryView> {
             _reload();
           },
         ),
-        const SizedBox(height: 12),
-        Row(
+        const SectionTitle('Ordenar por'),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
           children: [
-            Expanded(
-              child: Panel(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: TextField(
-                  onChanged: (value) => setState(() => query = value),
-                  decoration: const InputDecoration(
-                    icon: Icon(Icons.search_rounded),
-                    hintText: 'Buscar',
-                    border: InputBorder.none,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              tooltip: sort == SortBy.recent
-                  ? 'Ordenar por nombre'
-                  : 'Ordenar por fecha',
-              icon: Icon(
-                sort == SortBy.recent
-                    ? Icons.sort_by_alpha_rounded
-                    : Icons.schedule_rounded,
-              ),
-              onPressed: () => setState(
-                () =>
-                    sort = sort == SortBy.recent ? SortBy.name : SortBy.recent,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Volver a revisar',
-              icon: const Icon(Icons.refresh_rounded),
-              onPressed: _reload,
-            ),
+            for (final (value, label) in const [
+              (SortBy.recent, 'Más nuevas'),
+              (SortBy.name, 'Nombre'),
+              (SortBy.artist, 'Artista'),
+            ])
+              value == sort
+                  ? FilledButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.check_rounded),
+                      label: Text(label),
+                    )
+                  : OutlinedButton(
+                      onPressed: () => setState(() => sort = value),
+                      child: Text(label),
+                    ),
           ],
+        ),
+        const SizedBox(height: 14),
+        Panel(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+          child: TextField(
+            onChanged: (value) => setState(() => query = value),
+            decoration: const InputDecoration(
+              icon: Icon(Icons.search_rounded, size: 28),
+              hintText: 'Buscar por nombre',
+              border: InputBorder.none,
+            ),
+          ),
         ),
         if (openFolder != null || widget.onCopyUsb != null)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 14),
             child: Wrap(
               spacing: 10,
-              runSpacing: 8,
+              runSpacing: 10,
               children: [
+                if (widget.onCopyUsb != null)
+                  FilledButton.tonalIcon(
+                    onPressed: copying ? null : _copy,
+                    icon: const Icon(Icons.usb_rounded),
+                    label: const Text('Copiar música a la USB'),
+                  ),
                 if (openFolder != null)
                   OutlinedButton.icon(
                     onPressed: () => _try(
@@ -163,12 +174,6 @@ class _LibraryViewState extends State<LibraryView> {
                     ),
                     icon: const Icon(Icons.folder_open_rounded),
                     label: const Text('Abrir carpeta'),
-                  ),
-                if (widget.onCopyUsb != null)
-                  FilledButton.icon(
-                    onPressed: copying ? null : _copy,
-                    icon: const Icon(Icons.usb_rounded),
-                    label: const Text('Copiar música a la USB'),
                   ),
               ],
             ),
@@ -197,22 +202,20 @@ class _LibraryViewState extends State<LibraryView> {
                     : 'No encontré "$query"',
               );
             }
-            final groups = sort == SortBy.recent
-                ? groupByDay(shown, DateTime.now())
-                : {'De la A a la Z': shown};
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final group in groups.entries) ...[
+                for (final group in _groups(shown).entries) ...[
                   SectionTitle('${group.key} · ${group.value.length}'),
-                  SavedList(
-                    group.value,
-                    onDelete: _delete,
-                    onTap: (file) => _try(
-                      () => widget.library.open(file),
-                      'No se pudo abrir el archivo.',
+                  for (final file in group.value)
+                    SavedCard(
+                      file,
+                      onOpen: () => _try(
+                        () => widget.library.open(file),
+                        'No se pudo abrir el archivo.',
+                      ),
+                      onDelete: () => _delete(file),
                     ),
-                  ),
                 ],
               ],
             );

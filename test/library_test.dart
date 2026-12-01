@@ -33,6 +33,12 @@ void main() {
     expect(arrange(files).first.title, 'Zeta');
     expect(arrange(files, sort: SortBy.name).first.title, 'Árbol');
     expect(arrange(files, query: 'ARBOL').single.title, 'Árbol');
+    expect(arrange(files, sort: SortBy.artist).first.artist, 'A');
+    expect(groupByArtist([...files, _file('suelta.mp3', now)]).keys, [
+      'B',
+      'A',
+      'Sin artista',
+    ]);
   });
 
   test('agrupa por dia', () {

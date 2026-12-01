@@ -43,7 +43,7 @@ abstract class Library {
   Future<void> delete(SavedFile file);
 }
 
-enum SortBy { recent, name }
+enum SortBy { recent, name, artist }
 
 String _plain(String text) {
   var result = text.toLowerCase();
@@ -59,11 +59,31 @@ List<SavedFile> arrange(
   SortBy sort = SortBy.recent,
 }) {
   final wanted = _plain(query.trim());
+  int byTitle(SavedFile a, SavedFile b) =>
+      _plain(a.title).compareTo(_plain(b.title));
   return files.where((f) => _plain(f.name).contains(wanted)).toList()..sort(
-    (a, b) => sort == SortBy.recent
-        ? b.modified.compareTo(a.modified)
-        : _plain(a.title).compareTo(_plain(b.title)),
+    (a, b) => switch (sort) {
+      SortBy.recent => b.modified.compareTo(a.modified),
+      SortBy.name => byTitle(a, b),
+      // Sin artista va al final.
+      SortBy.artist =>
+        a.artist.isEmpty != b.artist.isEmpty
+            ? (a.artist.isEmpty ? 1 : -1)
+            : _plain(a.artist) == _plain(b.artist)
+            ? byTitle(a, b)
+            : _plain(a.artist).compareTo(_plain(b.artist)),
+    },
   );
+}
+
+/// Agrupa respetando el orden en que llegan los archivos.
+Map<String, List<SavedFile>> groupByArtist(List<SavedFile> files) {
+  final groups = <String, List<SavedFile>>{};
+  for (final f in files) {
+    final label = f.artist.isEmpty ? 'Sin artista' : f.artist;
+    groups.putIfAbsent(label, () => []).add(f);
+  }
+  return groups;
 }
 
 /// Agrupa una lista ya ordenada en Hoy, Ayer y Antes.

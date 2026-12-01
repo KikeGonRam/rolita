@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rolita/core/engine.dart';
 import 'package:rolita/core/library.dart';
 import 'package:rolita/core/ytdlp.dart';
+import 'package:rolita/main.dart';
 import 'package:rolita/platform/update_stamp.dart';
 import 'package:rolita/ui/home_page.dart';
 import 'package:rolita/ui/theme.dart';
@@ -85,9 +86,10 @@ void main() {
   });
 
   for (final (name, size, brightness, page) in [
-    ('pc-oscuro', const Size(1180, 760), Brightness.dark, 0),
-    ('pc-claro', const Size(1180, 760), Brightness.light, 0),
-    ('pc-biblioteca', const Size(1180, 760), Brightness.dark, 1),
+    ('pc-oscuro', const Size(1180, 860), Brightness.dark, 0),
+    ('pc-claro', const Size(1180, 860), Brightness.light, 0),
+    ('pc-biblioteca', const Size(1180, 860), Brightness.dark, 1),
+    ('pc-ayuda', const Size(1180, 860), Brightness.light, 2),
     ('celular-oscuro', const Size(390, 844), Brightness.dark, 0),
     ('celular-biblioteca', const Size(390, 844), Brightness.light, 1),
   ]) {
@@ -97,17 +99,24 @@ void main() {
       addTearDown(tester.view.reset);
       final key = GlobalKey();
       final desktop = size.width > 700;
+      // Preferencias en un archivo temporal que se borra al terminar.
+      final temp = Directory.systemTemp.createTempSync();
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final preferences = Preferences(File('${temp.path}/p.json'))
+        ..setMode(
+          brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+        );
       await tester.pumpWidget(
         RepaintBoundary(
           key: key,
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: buildTheme(brightness, fontFamily: 'Segoe UI'),
+          child: RolitaApp(
+            preferences: preferences,
+            fontFamily: 'Segoe UI',
             home: HomePage(
               engine: _Engine(),
               stamp: _Stamp(),
               library: _Library(),
-              onToggleTheme: () {},
+              preferences: preferences,
               onOpenFolder: desktop ? (_) async {} : null,
               onCopyUsb: desktop ? () async => '' : null,
               folderPath: (_) => 'Música > Rolita',
@@ -120,7 +129,7 @@ void main() {
         await tester.enterText(find.byType(TextField), 'https://youtu.be/abc');
         await tester.tap(find.text('Música'));
       } else {
-        await tester.tap(find.text('Mis descargas'));
+        await tester.tap(find.text(page == 1 ? 'Mis descargas' : 'Ayuda'));
       }
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
