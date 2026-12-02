@@ -39,7 +39,7 @@ Las capturas se generan con datos de ejemplo mediante `flutter test tool/captura
 | Plataforma | Estado |
 |---|---|
 | Windows 11 | Compila y descarga |
-| Android 10 o superior | Compila; **pendiente de probar en un dispositivo** |
+| Android 10 o superior | Probado en Android 17: compartir, descargar MP3 y Mis descargas |
 
 En Android la app debe permanecer abierta mientras descarga.
 
