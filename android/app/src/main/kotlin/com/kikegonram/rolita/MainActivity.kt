@@ -107,12 +107,19 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun send(line: String) = runOnUiThread { channel?.invokeMethod("line", line) }
+
     private fun execute(url: String, args: List<String>): String {
         val request = YoutubeDLRequest(url)
+        // Sin caché el motor vuelve a resolver la protección de YouTube cada vez.
+        request.addOption("--cache-dir", File(cacheDir, "yt-dlp").absolutePath)
         request.addCommands(args)
         return YoutubeDL.getInstance().execute(request, null) { _, _, line ->
-            if (line.startsWith("PROG|")) {
-                runOnUiThread { channel?.invokeMethod("line", line) }
+            // Solo el avance y las etapas ("[youtube] …", "[ExtractAudio] …").
+            if (line.startsWith("PROG|") ||
+                (line.startsWith("[") && !line.startsWith("[download]"))
+            ) {
+                send(line)
             }
         }.out
     }
@@ -125,6 +132,7 @@ class MainActivity : FlutterActivity() {
             val extension = if (audio) "mp3" else "mp4"
             val files = workDir.listFiles { file -> file.extension == extension }.orEmpty()
             check(files.isNotEmpty()) { "No se generó el archivo" }
+            send("SAVE|")
             files.forEach { publish(it, audio) }
         } finally {
             workDir.deleteRecursively()

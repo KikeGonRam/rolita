@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,10 @@ import 'package:rolita/ui/widgets.dart';
 
 class FakeEngine implements Engine {
   int updates = 0;
+  final urls = <String>[];
+
+  /// Detiene la descarga a la mitad para revisar el progreso.
+  final halfway = Completer<void>();
   @override
   Future<void> init() async {}
   @override
@@ -24,7 +29,21 @@ class FakeEngine implements Engine {
     String url,
     MediaKind kind,
     ProgressCallback onProgress,
-  ) async => onProgress(1, 'Mi canción con un título bastante largo');
+  ) async {
+    urls.add(url);
+    onProgress(const DownloadUpdate(Stage.searching));
+    onProgress(
+      const DownloadUpdate(
+        Stage.downloading,
+        fraction: 0.45,
+        eta: 12,
+        title: 'Mi canción con un título bastante largo para dos renglones',
+      ),
+    );
+    await halfway.future;
+    onProgress(const DownloadUpdate(Stage.converting));
+    onProgress(const DownloadUpdate(Stage.finishing));
+  }
 }
 
 class FakeStamp extends UpdateStamp {
@@ -104,9 +123,29 @@ void main() {
       await tap(find.text('Música'));
       expect(find.textContaining('Falta el enlace'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'https://youtu.be/abc');
-      await tap(find.text('Música'));
-      expect(find.textContaining('Se guardó en'), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextField),
+        'Mira https://vm.tiktok.com/ZMabc/ #fyp',
+      );
+      await tester.pump();
+      expect(find.text('Enlace de TikTok listo'), findsOneWidget);
+
+      // A la mitad: pasos, porcentaje y tiempo restante a la vista.
+      await tester.ensureVisible(find.text('Música'));
+      await tester.tap(find.text('Música'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(engine.urls, ['https://vm.tiktok.com/ZMabc/']);
+      expect(find.text('Descargando…'), findsOneWidget);
+      expect(find.text('45 %'), findsOneWidget);
+      expect(find.text('Faltan unos 12 segundos'), findsOneWidget);
+      expect(find.text('Convertir'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      engine.halfway.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('¡Listo! Ya está guardado'), findsOneWidget);
+      expect(find.text(r'Guardado en C:\Musica\Rolita'), findsOneWidget);
 
       await tap(find.text('Ver mis descargas'));
       expect(find.text('Hoy · 2'), findsOneWidget);

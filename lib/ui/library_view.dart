@@ -120,34 +120,23 @@ class _LibraryViewState extends State<LibraryView> {
           },
         ),
         const SectionTitle('Ordenar por'),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final (value, label) in const [
-              (SortBy.recent, 'Más nuevas'),
-              (SortBy.name, 'Nombre'),
-              (SortBy.artist, 'Artista'),
-            ])
-              value == sort
-                  ? FilledButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.check_rounded),
-                      label: Text(label),
-                    )
-                  : OutlinedButton(
-                      onPressed: () => setState(() => sort = value),
-                      child: Text(label),
-                    ),
+        SegmentedButton<SortBy>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: SortBy.recent, label: Text('Nuevas')),
+            ButtonSegment(value: SortBy.name, label: Text('Nombre')),
+            ButtonSegment(value: SortBy.artist, label: Text('Artista')),
           ],
+          selected: {sort},
+          onSelectionChanged: (value) => setState(() => sort = value.first),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Panel(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: TextField(
             onChanged: (value) => setState(() => query = value),
             decoration: const InputDecoration(
-              icon: Icon(Icons.search_rounded, size: 28),
+              icon: Icon(Icons.search_rounded),
               hintText: 'Buscar por nombre',
               border: InputBorder.none,
             ),

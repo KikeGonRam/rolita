@@ -7,8 +7,8 @@ class EngineException implements Exception {
   String toString() => log;
 }
 
-/// Avance de 0 a 1 y, cuando se conoce, el título real.
-typedef ProgressCallback = void Function(double progress, String? title);
+/// Recibe cada novedad de la descarga: etapa, avance, portada y título.
+typedef ProgressCallback = void Function(DownloadUpdate update);
 
 /// Motor de descargas de cada plataforma.
 abstract class Engine {

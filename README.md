@@ -11,7 +11,9 @@ Hecha con Flutter para Windows y Android.</p>
 
 ## Características
 
+- **Varios sitios:** YouTube, Facebook, TikTok, X, Instagram y los demás que soporta [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Algunos videos piden iniciar sesión y no se pueden bajar.
 - **Dos botones:** pega un enlace y elige **Música** (MP3) o **Video** (MP4 hasta 1080p).
+- **Progreso visible:** portada, pasos (Buscar, Bajar, Convertir, Guardar), porcentaje y tiempo restante.
 - **Listas de reproducción:** descarga una lista completa; si un elemento falla, sigue con los demás y permite reintentar.
 - **Mis descargas:** música y videos separados, ordenados por fecha, nombre o artista, con buscador y borrado con confirmación.
 - **Copiar a la USB** (Windows): pasa la música a una memoria.

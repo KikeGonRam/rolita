@@ -41,19 +41,26 @@ void main() {
       if (call.method == 'workDir') return '/tmp/trabajo';
       if (call.method == 'download') {
         download = call;
-        await fromNative('line', r'PROG| 50.0%|"Canción"');
+        await fromNative('line', '[youtube] Extracting URL');
+        await fromNative('line', r'PROG| 50.0%|3|"NA"|"Canción"');
+        await fromNative('line', 'SAVE|');
+        await fromNative('line', 'otra cosa');
       }
       return null;
     });
     final engine = AndroidEngine();
     await engine.init();
-    final progress = <(double, String?)>[];
+    final updates = <(Stage, double?, String?)>[];
     await engine.download(
       'https://youtu.be/a',
       MediaKind.audio,
-      (p, title) => progress.add((p, title)),
+      (u) => updates.add((u.stage, u.fraction, u.title)),
     );
-    expect(progress, [(0.5, 'Canción')]);
+    expect(updates, [
+      (Stage.searching, null, null),
+      (Stage.downloading, 0.5, 'Canción'),
+      (Stage.saving, null, null),
+    ]);
     final args = download!.arguments as Map;
     expect(args['url'], 'https://youtu.be/a');
     expect(args['kind'], 'audio');

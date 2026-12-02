@@ -29,8 +29,8 @@ class AndroidEngine implements Engine, Library {
       final text = call.arguments as String;
       if (call.method == 'share') _shared.add(text);
       if (call.method == 'line') {
-        final p = parseProgress(text);
-        if (p != null) _onProgress?.call(p, parseTitle(text));
+        final update = parseLine(text);
+        if (update != null) _onProgress?.call(update);
       }
     });
     await _call<void>('init');

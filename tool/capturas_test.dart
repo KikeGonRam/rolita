@@ -1,6 +1,7 @@
 // Genera imágenes de la app en build/capturas para revisar el diseño:
 //   flutter test tool/capturas_test.dart
 // Usa las fuentes de Windows y datos ficticios.
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,6 +18,10 @@ import 'package:rolita/ui/home_page.dart';
 import 'package:rolita/ui/theme.dart';
 
 class _Engine implements Engine {
+  _Engine({required this.halfway});
+
+  /// Deja la descarga a la mitad para mostrar el progreso.
+  final bool halfway;
   @override
   Future<void> init() async {}
   @override
@@ -28,7 +33,19 @@ class _Engine implements Engine {
     String url,
     MediaKind kind,
     ProgressCallback onProgress,
-  ) async => onProgress(1, 'Grupo Ejemplo - La canción del camino');
+  ) async {
+    onProgress(const DownloadUpdate(Stage.searching));
+    onProgress(
+      const DownloadUpdate(
+        Stage.downloading,
+        fraction: 0.62,
+        eta: 25,
+        title: 'Grupo Ejemplo - La canción del camino',
+      ),
+    );
+    if (halfway) await Completer<void>().future;
+    onProgress(const DownloadUpdate(Stage.converting));
+  }
 }
 
 class _Stamp extends UpdateStamp {
@@ -113,7 +130,8 @@ void main() {
             preferences: preferences,
             fontFamily: 'Segoe UI',
             home: HomePage(
-              engine: _Engine(),
+              // Las vistas oscuras muestran una descarga a la mitad.
+              engine: _Engine(halfway: brightness == Brightness.dark),
               stamp: _Stamp(),
               library: _Library(),
               preferences: preferences,
@@ -126,7 +144,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       if (page == 0) {
-        await tester.enterText(find.byType(TextField), 'https://youtu.be/abc');
+        await tester.enterText(
+          find.byType(TextField),
+          'https://www.youtube.com/watch?v=abc',
+        );
         await tester.tap(find.text('Música'));
       } else {
         await tester.tap(find.text(page == 1 ? 'Mis descargas' : 'Ayuda'));

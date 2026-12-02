@@ -60,17 +60,23 @@ class _HomePageState extends State<HomePage> {
   late final DownloadQueue queue = DownloadQueue(widget.engine)
     ..addListener(_changed);
   final input = TextEditingController();
+  final _progressKey = GlobalKey();
   int page = 0;
   bool ready = false;
   bool working = true;
   bool wasBusy = false;
-  String message = 'Preparando…';
+  String message = 'Preparando la app…';
   Tone tone = Tone.working;
   String? updateMessage;
+
+  /// Actualización del motor que sigue en curso, si la hay.
+  Future<bool>? _pendingUpdate;
 
   @override
   void initState() {
     super.initState();
+    // Muestra al instante el sitio del enlace pegado.
+    input.addListener(() => setState(() {}));
     _prepare();
   }
 
@@ -84,18 +90,22 @@ class _HomePageState extends State<HomePage> {
   Future<void> _prepare() async {
     try {
       await widget.engine.init();
-      final now = DateTime.now();
-      if (!await widget.stamp.isToday(now) && await _update()) {
-        await widget.stamp.save(now);
-      }
       ready = true;
-      _finish('Todo listo. Empieza en el paso 1.');
+      _finish('');
       widget.shared?.listen(
         (text) => setState(() {
           input.text = text;
           page = 0;
         }),
       );
+      // Se actualiza en segundo plano para no hacer esperar al abrir.
+      final now = DateTime.now();
+      if (!await widget.stamp.isToday(now)) {
+        _pendingUpdate = _update().then((ok) async {
+          if (ok) await widget.stamp.save(now);
+          return ok;
+        });
+      }
     } catch (e) {
       _finish('La app no pudo iniciar. Pide ayuda.\n$e', Tone.error);
     }
@@ -108,6 +118,15 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Espera la actualización pendiente: el motor no puede cambiar a medias.
+  Future<void> _waitForUpdate() async {
+    final pending = _pendingUpdate;
+    if (pending == null) return;
+    _start('Terminando de preparar la app…');
+    await pending;
+    _pendingUpdate = null;
   }
 
   void _changed() {
@@ -134,19 +153,27 @@ class _HomePageState extends State<HomePage> {
     tone = Tone.working;
   });
 
-  /// La descarga está en marcha: la cola ya bloquea los botones.
-  void _downloading() =>
-      _finish('Descargando. No cierres la app.', Tone.working);
+  /// Lleva la vista a la tarjeta de progreso.
+  void _revealProgress() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final target = _progressKey.currentContext;
+    if (target == null || !target.mounted) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 350),
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+  });
 
   Future<void> _download(MediaKind kind) async {
     final link = parseLink(input.text);
     if (link == null) {
       return _finish(
-        'Falta el enlace. Cópialo en YouTube y toca "Pegar enlace".',
+        'Falta el enlace. Cópialo en YouTube, Facebook o TikTok y toca '
+        '"Pegar enlace".',
         Tone.error,
       );
     }
-    var wholeList = link.videoId == null;
+    var wholeList = link.url == null;
     if (link.canChoose) {
       final answer = await _ask(
         '¿Qué quieres bajar?',
@@ -156,13 +183,17 @@ class _HomePageState extends State<HomePage> {
       if (answer == null) return;
       wholeList = answer;
     }
-    _start('Revisando el enlace…');
     try {
+      await _waitForUpdate();
       var entries = <Entry>[
         if (!wholeList)
-          Entry(link.videoId!, kind == MediaKind.audio ? 'Canción' : 'Video'),
+          Entry(
+            link.url!,
+            '${kind == MediaKind.audio ? 'Canción' : 'Video'} de ${link.site}',
+          ),
       ];
       if (wholeList) {
+        _start('Revisando la lista…');
         entries = await widget.engine.list(link.listUrl);
         if (entries.isEmpty) {
           return _finish('La lista está vacía o es privada.', Tone.error);
@@ -175,31 +206,32 @@ class _HomePageState extends State<HomePage> {
         if (ok != true) return _finish('Cancelado.');
       }
       input.clear();
-      _downloading();
-      await queue.add(entries, kind);
-      _summary(kind);
+      _finish('', Tone.working);
+      final running = queue.add(entries, kind);
+      _revealProgress();
+      await running;
+      _summary();
     } catch (e) {
       _finish(friendlyError('$e'), Tone.error);
     }
   }
 
   Future<void> _retry() async {
-    final kind = queue.items.firstWhere((i) => i.status == Status.failed).kind;
-    _downloading();
-    await queue.retryFailed();
-    _summary(kind);
+    _finish('', Tone.working);
+    final running = queue.retryFailed();
+    _revealProgress();
+    await running;
+    _summary();
   }
 
-  void _summary(MediaKind kind) {
-    final failed = queue.items.where((i) => i.status == Status.failed).length;
-    if (failed > 0) {
+  void _summary() {
+    final batch = queue.batch;
+    final failed = batch.where((i) => i.status == Status.failed).length;
+    // Con un solo elemento, la tarjeta de progreso ya explica el resultado.
+    if (failed > 0 && batch.length > 1) {
       return _finish('Terminó con $failed sin descargar.', Tone.error);
     }
-    final path = widget.folderPath?.call(kind);
-    _finish(
-      path == null ? '¡Listo!' : '¡Listo! Se guardó en:\n$path',
-      Tone.success,
-    );
+    _finish('', failed > 0 ? Tone.error : Tone.success);
   }
 
   Future<bool?> _ask(String title, String no, String yes) => showDialog<bool>(
@@ -218,7 +250,16 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _paste() async {
     final data = await Clipboard.getData('text/plain');
-    if (mounted) setState(() => input.text = data?.text ?? '');
+    if (!mounted) return;
+    input.text = data?.text ?? '';
+    if (parseLink(input.text) == null) {
+      _finish(
+        'No encontré un enlace. Primero cópialo en la app del video.',
+        Tone.error,
+      );
+    } else {
+      _finish('');
+    }
   }
 
   Future<void> _refresh() async {
@@ -226,6 +267,8 @@ class _HomePageState extends State<HomePage> {
       working = true;
       updateMessage = 'Actualizando…';
     });
+    await _pendingUpdate;
+    _pendingUpdate = null;
     final ok = await _update();
     if (!mounted) return;
     setState(() {
@@ -236,61 +279,77 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  Widget _status() => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: StatusLine(
-      message: message,
-      tone: tone,
-      action: tone == Tone.success
-          ? FilledButton.icon(
-              onPressed: () => setState(() => page = _libraryPage),
-              icon: const Icon(Icons.library_music_rounded),
-              label: const Text('Ver mis descargas'),
-            )
-          : null,
-    ),
-  );
-
-  List<Widget> _downloadPage(bool idle) => [
-    const PageHeader('Descargar', 'Dos pasos para guardar música o video'),
-    // Los avisos importantes salen arriba para que se vean sin desplazarse.
-    if (tone != Tone.info) _status(),
-    StepCard(
-      number: 1,
-      title: 'Pega el enlace de YouTube',
-      child: LinkField(controller: input, onPaste: idle ? _paste : null),
-    ),
-    StepCard(
-      number: 2,
-      title: 'Elige qué quieres',
-      child: Pair(
-        FormatButton(
-          label: 'Música',
-          detail: 'Solo el sonido (MP3)',
-          icon: Icons.music_note_rounded,
-          primary: true,
-          onTap: idle ? () => _download(MediaKind.audio) : null,
-        ),
-        FormatButton(
-          label: 'Video',
-          detail: 'Imagen y sonido (MP4)',
-          icon: Icons.movie_outlined,
-          onTap: idle ? () => _download(MediaKind.video) : null,
+  List<Widget> _downloadPage(bool idle, bool wide) {
+    final link = parseLink(input.text);
+    final current = queue.current;
+    final batch = queue.batch;
+    final showStatus =
+        message.isNotEmpty &&
+        (tone == Tone.error || (tone == Tone.working && !queue.busy));
+    return [
+      if (wide)
+        const PageHeader('Descargar', 'Música y videos de $supportedSites'),
+      StepCard(
+        number: 1,
+        title: 'Pega el enlace',
+        child: LinkField(
+          controller: input,
+          onPaste: ready && !queue.busy ? _paste : null,
+          site: link?.site,
         ),
       ),
-    ),
-    if (tone == Tone.info) _status(),
-    if (queue.items.isNotEmpty) const SectionTitle('Lo que acabas de bajar'),
-    for (final item in queue.items.reversed) DownloadCard(item),
-    if (idle && queue.items.any((i) => i.status == Status.failed))
-      FilledButton.icon(
-        onPressed: _retry,
-        icon: const Icon(Icons.refresh_rounded),
-        label: const Text('Reintentar'),
+      StepCard(
+        number: 2,
+        title: 'Elige qué quieres',
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: FormatButton(
+                  label: 'Música',
+                  detail: 'Solo el sonido · MP3',
+                  icon: Icons.music_note_rounded,
+                  primary: true,
+                  onTap: idle ? () => _download(MediaKind.audio) : null,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FormatButton(
+                  label: 'Video',
+                  detail: 'Imagen y sonido · MP4',
+                  icon: Icons.movie_outlined,
+                  onTap: idle ? () => _download(MediaKind.video) : null,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-  ];
+      if (showStatus) StatusLine(message: message, tone: tone),
+      if (current != null)
+        ProgressCard(
+          key: _progressKey,
+          item: current,
+          position: queue.position(current),
+          savedIn: widget.folderPath?.call(current.kind),
+          onOpenLibrary: () => setState(() => page = _libraryPage),
+        ),
+      if (batch.length > 1) ...[
+        const SectionTitle('Esta lista'),
+        for (final item in batch) DownloadCard(item),
+      ],
+      if (idle && batch.any((i) => i.status == Status.failed))
+        FilledButton.icon(
+          onPressed: _retry,
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Reintentar'),
+        ),
+    ];
+  }
 
-  Widget _page(bool idle) {
+  Widget _page(bool idle, bool wide) {
     if (page == _libraryPage && ready) {
       return LibraryView(
         library: widget.library,
@@ -304,14 +363,14 @@ class _HomePageState extends State<HomePage> {
         builder: (context, _) => HelpView(
           preferences: widget.preferences,
           isPhone: widget.shared != null,
-          onUpdate: idle ? _refresh : null,
+          onUpdate: ready && !working && !queue.busy ? _refresh : null,
           updateMessage: updateMessage,
         ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: _downloadPage(idle),
+      children: _downloadPage(idle, wide),
     );
   }
 
@@ -326,22 +385,32 @@ class _HomePageState extends State<HomePage> {
         final content = SingleChildScrollView(
           // Cada pantalla recuerda su propia posición.
           key: PageStorageKey(page),
-          padding: EdgeInsets.all(wide ? 32 : 16),
+          padding: EdgeInsets.all(wide ? 28 : 14),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 780),
+              constraints: const BoxConstraints(maxWidth: 720),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!wide && page == 0)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 18),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Logo(),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Logo(),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Música y videos de $supportedSites',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  _page(idle),
+                  _page(idle, wide),
                 ],
               ),
             ),
@@ -368,14 +437,14 @@ class _HomePageState extends State<HomePage> {
           bottomNavigationBar: wide
               ? null
               : NavigationBar(
-                  height: 84,
+                  height: 70,
                   selectedIndex: page,
                   onDestinationSelected: go,
                   backgroundColor: scheme.surfaceContainer,
                   destinations: [
                     for (final (icon, label) in places)
                       NavigationDestination(
-                        icon: Icon(icon, size: 30),
+                        icon: Icon(icon, size: 26),
                         label: label,
                       ),
                   ],

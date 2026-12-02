@@ -76,8 +76,8 @@ class WindowsEngine implements Engine {
     ProgressCallback onProgress,
   ) async {
     await _run([..._tools, ...downloadArgs(kind, folder(kind)), url], (line) {
-      final p = parseProgress(line);
-      if (p != null) onProgress(p, parseTitle(line));
+      final update = parseLine(line);
+      if (update != null) onProgress(update);
     });
   }
 

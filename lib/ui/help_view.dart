@@ -23,14 +23,15 @@ class HelpView extends StatelessWidget {
   Widget build(BuildContext context) {
     final steps = isPhone
         ? const [
-            'En YouTube, abre la canción y toca "Compartir".',
+            'En YouTube, Facebook, TikTok o X, abre el video y toca '
+                '"Compartir".',
             'Elige "Rolita".',
-            'Toca "Música" o "Video" y espera el aviso verde.',
+            'Toca "Música" o "Video" y mira cómo avanza hasta "¡Listo!".',
           ]
         : const [
-            'En YouTube, copia el enlace de la canción.',
+            'En YouTube, Facebook, TikTok o X, copia el enlace del video.',
             'En Rolita, toca "Pegar enlace".',
-            'Toca "Música" o "Video" y espera el aviso verde.',
+            'Toca "Música" o "Video" y mira cómo avanza hasta "¡Listo!".',
             'Para el carro: entra a "Mis descargas" y copia a la USB.',
           ];
     return Column(

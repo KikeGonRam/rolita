@@ -2,22 +2,54 @@ import 'dart:convert';
 
 enum MediaKind { audio, video }
 
+/// Algo que se puede descargar: su dirección y un título provisional.
 class Entry {
-  const Entry(this.id, this.title);
-  final String id;
+  const Entry(this.url, this.title);
+  final String url;
   final String title;
 }
+
+/// Etapas de una descarga, en orden.
+enum Stage { searching, downloading, converting, finishing, saving }
+
+/// Lo que el motor informa mientras trabaja.
+class DownloadUpdate {
+  const DownloadUpdate(
+    this.stage, {
+    this.fraction,
+    this.eta,
+    this.thumbnail,
+    this.title,
+  });
+  final Stage stage;
+
+  /// De 0 a 1; null si todavía no se sabe.
+  final double? fraction;
+
+  /// Segundos que faltan, si el motor los calcula.
+  final int? eta;
+  final String? thumbnail;
+  final String? title;
+}
+
+/// Línea de avance: porcentaje, segundos restantes, portada y título.
+/// Portada y título van como JSON para no depender de la codificación.
+const progressTemplate =
+    'download:PROG|%(progress._percent_str)s|%(progress.eta)s'
+    '|%(info.thumbnail)j|%(info.title)j';
 
 List<String> downloadArgs(MediaKind kind, String outDir) => [
   '--no-playlist',
   '--newline',
+  '--color',
+  'never',
   '--encoding',
   'utf-8',
   '--windows-filenames',
   '--trim-filenames',
   '120',
   '--progress-template',
-  'download:PROG|%(progress._percent_str)s|%(info.title)j',
+  progressTemplate,
   '-P',
   outDir,
   '-o',
@@ -50,23 +82,62 @@ List<String> downloadArgs(MediaKind kind, String outDir) => [
 
 const listArgs = ['--flat-playlist', '-J', '--encoding', 'utf-8'];
 
-/// El título llega como texto JSON en ASCII (`"Niña"`): así las letras
-/// con acento no dependen de la codificación de la consola.
-String? parseTitle(String line) {
-  final raw = RegExp(r'PROG\|[^|]*\|(".*")\s*$').firstMatch(line)?.group(1);
-  if (raw == null) return null;
+const _jsonString = r'"(?:[^"\\]|\\.)*"';
+final _progressLine = RegExp(
+  '^PROG\\|([^|]*)\\|([^|]*)\\|($_jsonString|[^|]*)\\|(.*?)\\s*\$',
+);
+
+String? _jsonText(String raw) {
   try {
-    final title = jsonDecode(raw);
-    return title is String && title.isNotEmpty && title != 'NA' ? title : null;
+    final value = jsonDecode(raw);
+    return value is String && value.isNotEmpty && value != 'NA' ? value : null;
   } on FormatException {
     return null;
   }
 }
 
-double? parseProgress(String line) {
-  final m = RegExp(r'PROG\|\s*([\d.]+)%').firstMatch(line);
-  final value = m == null ? null : double.tryParse(m.group(1)!);
-  return value == null ? null : value / 100;
+/// Procesos que corren después de bajar el archivo.
+const _converting = {
+  'ExtractAudio',
+  'Merger',
+  'VideoRemuxer',
+  'VideoConvertor',
+  'FixupM3u8',
+};
+const _finishing = {'EmbedThumbnail', 'Metadata'};
+
+/// Interpreta una línea del motor; null si no aporta nada.
+DownloadUpdate? parseLine(String line) {
+  if (line.startsWith('SAVE|')) return const DownloadUpdate(Stage.saving);
+  final progress = _progressLine.firstMatch(line);
+  if (progress != null) {
+    final percent = RegExp(r'([\d.]+)%').firstMatch(progress.group(1)!);
+    final value = percent == null ? null : double.tryParse(percent.group(1)!);
+    final thumbnail = _jsonText(progress.group(3)!);
+    return DownloadUpdate(
+      Stage.downloading,
+      fraction: value == null ? null : (value / 100).clamp(0, 1).toDouble(),
+      eta: int.tryParse(progress.group(2)!.trim()),
+      thumbnail: thumbnail != null && thumbnail.startsWith('http')
+          ? thumbnail
+          : null,
+      title: _jsonText(progress.group(4)!),
+    );
+  }
+  final tag = RegExp(r'^\[([^\]]+)\]').firstMatch(line)?.group(1);
+  if (tag == null || tag == 'download') return null;
+  if (_converting.contains(tag)) return const DownloadUpdate(Stage.converting);
+  if (_finishing.contains(tag)) return const DownloadUpdate(Stage.finishing);
+  return const DownloadUpdate(Stage.searching);
+}
+
+/// Tiempo restante en palabras sencillas.
+String? remainingText(int? seconds) {
+  if (seconds == null || seconds <= 0) return null;
+  if (seconds == 1) return 'Falta 1 segundo';
+  if (seconds < 60) return 'Faltan unos $seconds segundos';
+  final minutes = (seconds / 60).round();
+  return minutes == 1 ? 'Falta 1 minuto' : 'Faltan unos $minutes minutos';
 }
 
 List<Entry> parsePlaylist(String json) {
@@ -76,16 +147,25 @@ List<Entry> parsePlaylist(String json) {
   return [
     for (final e in entries.cast<Map<String, dynamic>>())
       if (e['id'] != null && !hidden.contains(e['title']))
-        Entry(e['id'] as String, (e['title'] ?? e['id']) as String),
+        Entry(
+          (e['url'] ?? 'https://www.youtube.com/watch?v=${e['id']}') as String,
+          (e['title'] ?? e['id']) as String,
+        ),
   ];
 }
 
-/// Traduce la salida de error de yt-dlp a un mensaje sencillo.
+/// Traduce la salida de error del motor a un mensaje sencillo.
 String friendlyError(String log) {
   final t = log.toLowerCase();
   bool has(List<String> words) => words.any(t.contains);
   if (has(['no space left', 'not enough space'])) {
     return 'No hay espacio libre. Borra algo e intenta otra vez.';
+  }
+  if (has(['unsupported url', 'no video could be found', 'no video formats'])) {
+    return 'En ese enlace no hay un video que se pueda bajar.';
+  }
+  if (has(['login required', 'log in', '--cookies', 'registered users'])) {
+    return 'Ese video pide iniciar sesión o es privado; no se puede bajar.';
   }
   if (has([
     'requested format',
@@ -94,7 +174,7 @@ String friendlyError(String log) {
     'signature',
     'po token',
   ])) {
-    return 'YouTube cambió algo. Toca Actualizar y vuelve a intentar.';
+    return 'El sitio cambió algo. Toca Actualizar en Ayuda y vuelve a intentar.';
   }
   if (has([
     'private video',

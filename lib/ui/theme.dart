@@ -3,36 +3,35 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Pensado para personas mayores: alto contraste, letra y botones grandes.
+/// Azul sobrio con buen contraste; botones cómodos sin ser enormes.
 ThemeData buildTheme(Brightness brightness, {String? fontFamily}) {
   final dark = brightness == Brightness.dark;
   Color pick(int whenDark, int whenLight) => Color(dark ? whenDark : whenLight);
 
-  final background = pick(0xFF0E1014, 0xFFF4F5F8);
-  final card = pick(0xFF181C24, 0xFFFFFFFF);
-  final border = pick(0xFF3A4152, 0xFFC9CEDA);
-  final accent = pick(0xFFA3ACFF, 0xFF3540BE);
-  final onAccent = pick(0xFF0B0E2A, 0xFFFFFFFF);
+  final background = pick(0xFF0A0F1C, 0xFFF3F6FB);
+  final card = pick(0xFF121A2B, 0xFFFFFFFF);
+  final border = pick(0xFF26344F, 0xFFD3DCEA);
+  final accent = pick(0xFF2F6FE4, 0xFF1E5FD9);
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
       .copyWith(
         primary: accent,
-        onPrimary: onAccent,
-        secondaryContainer: pick(0xFF2E355C, 0xFFDFE2FF),
-        onSecondaryContainer: pick(0xFFF0F1FF, 0xFF1A2178),
+        onPrimary: Colors.white,
+        secondaryContainer: pick(0xFF16294D, 0xFFDCE8FF),
+        onSecondaryContainer: pick(0xFFD6E4FF, 0xFF0B3B8F),
         surface: background,
-        onSurface: pick(0xFFF7F8FB, 0xFF0F1218),
-        onSurfaceVariant: pick(0xFFC6CCDA, 0xFF3D4554),
+        onSurface: pick(0xFFF1F5FB, 0xFF0E1726),
+        onSurfaceVariant: pick(0xFFA9B6CC, 0xFF4A5670),
         surfaceContainer: card,
         outlineVariant: border,
       );
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
-  const label = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  const label = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
   ButtonStyle big(ButtonStyle style) => style.copyWith(
     shape: WidgetStatePropertyAll(shape),
-    minimumSize: const WidgetStatePropertyAll(Size(56, 56)),
+    minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
     textStyle: WidgetStatePropertyAll(label.copyWith(fontFamily: fontFamily)),
     padding: const WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      EdgeInsets.symmetric(horizontal: 16, vertical: 10),
     ),
   );
   final base = ThemeData(colorScheme: scheme, fontFamily: fontFamily);
@@ -42,15 +41,15 @@ ThemeData buildTheme(Brightness brightness, {String? fontFamily}) {
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(
           fontFamily: fontFamily,
-          fontSize: 14,
+          fontSize: 13,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
       ),
     ),
     textTheme: base.textTheme.copyWith(
-      bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 18),
-      bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 17),
+      bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 16),
+      bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 15),
     ),
     filledButtonTheme: FilledButtonThemeData(style: big(const ButtonStyle())),
     outlinedButtonTheme: OutlinedButtonThemeData(

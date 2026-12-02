@@ -17,7 +17,7 @@ function New-IconPng([int]$size) {
     $path.AddArc(96 - $d, 96 - $d, $d, $d, 0, 90)
     $path.AddArc(4, 96 - $d, $d, $d, 90, 90)
     $path.CloseFigure()
-    $fill = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(255, 68, 80, 210))
+    $fill = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(255, 30, 95, 217))
     $g.FillPath($fill, $path)
 
     # Barras de sonido.
