@@ -29,7 +29,8 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
+      # --enforce-lockfile: usa exactamente las versiones de pubspec.lock.
+      - run: flutter pub get --enforce-lockfile
       - name: Formato
         run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze
@@ -55,7 +56,8 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
+      # --enforce-lockfile: usa exactamente las versiones de pubspec.lock.
+      - run: flutter pub get --enforce-lockfile
       - run: flutter build apk --debug
 
   windows:
@@ -68,5 +70,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter pub get
+      # --enforce-lockfile: usa exactamente las versiones de pubspec.lock.
+      - run: flutter pub get --enforce-lockfile
       - run: flutter build windows --release
