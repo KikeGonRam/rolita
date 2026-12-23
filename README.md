@@ -7,6 +7,11 @@
 <p align="center">Descarga música en MP3 y video en MP4 para escucharlos sin conexión.<br>
 Hecha con Flutter para Windows y Android.</p>
 
+<p align="center">
+  <a href="https://github.com/KikeGonRam/rolita/actions/workflows/ci.yml"><img src="https://github.com/KikeGonRam/rolita/actions/workflows/ci.yml/badge.svg" alt="Estado del CI"></a>
+  <img src="https://img.shields.io/badge/licencia-GPL--3.0-blue" alt="Licencia GPL-3.0">
+</p>
+
 ![Pantalla de descarga en Windows](docs/capturas/pc-oscuro.png)
 
 ## Características
@@ -85,7 +90,14 @@ test/         Pruebas automáticas
 tool/         Binarios, icono, capturas y empaquetado
 ```
 
-## Pruebas
+## Pruebas y CI
+
+GitHub Actions ejecuta en cada push y pull request ([`ci.yml`](.github/workflows/ci.yml)): formato, análisis
+estático, pruebas con cobertura, y la compilación de Android (debug) y de Windows. Para repetirlo en tu equipo:
+
+```powershell
+dart format --output=none --set-exit-if-changed lib test tool
+```
 
 ```powershell
 flutter analyze
